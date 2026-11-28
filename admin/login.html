@@ -4,39 +4,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Вход в личный кабинет — ООО «ЛК-Мотор»</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-        integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
-        crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <title>Вход в панель управления — ООО «ЛК-Мотор»</title>
+    <link rel="stylesheet" href="/vendor/fontawesome.min.css" />
     <link rel="stylesheet" href="admin.css">
-    <link rel="stylesheet" href="/src/theme.css" />
-    <meta http-equiv="Content-Security-Policy" content="
-    default-src 'self';
-    script-src 'self' 'unsafe-inline';
-    style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com;
-    font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com;
-    img-src 'self' data:;
-    connect-src 'self';
-">
+
 </head>
 
 <body class="login-page">
 
     <div class="login-container">
         <div class="login-nav-links">
-            <a href="../index.html" class="btn-back-site">
+            <a href="https://lkmotor.ru" class="btn-back-site">
                 <i class="fas fa-arrow-left"></i> На сайт
             </a>
         </div>
 
         <div class="auth-card">
+            <!-- Форма входа -->
             <form id="loginForm" class="auth-form active">
-                <h2>Вход в личный кабинет</h2>
-                <p class="auth-sub">Регистрация отключена. Логин и пароль выдаются администратором компании.</p>
+                <h2>Вход в CMS</h2>
+                <p class="auth-sub">Управление новостями и вакансиями ООО «ЛК-Мотор».</p>
 
                 <div class="input-group">
                     <i class="fas fa-user"></i>
-                    <input type="text" id="loginUsername" placeholder="Логин клиента или администратора" required
+                    <input type="text" id="loginUsername" placeholder="Логин администратора" required
                         autocomplete="username">
                 </div>
                 <div class="input-group">
@@ -45,8 +36,35 @@
                         autocomplete="current-password">
                 </div>
                 <button type="submit" class="btn-auth">
-                    <i class="fas fa-sign-in-alt"></i> Войти в кабинет
+                    <i class="fas fa-sign-in-alt"></i> Войти в систему
                 </button>
+
+                <div style="margin-top: 14px; text-align: right;">
+                    <a href="#" id="linkForgot" style="font-size: 12px; color: #00966a; text-decoration: none;">Забыли
+                        пароль?</a>
+                </div>
+            </form>
+
+            <!-- Форма восстановления (скрыта по умолчанию) -->
+            <form id="forgotForm" class="auth-form" style="display: none;">
+                <h2>Восстановление пароля</h2>
+                <p class="auth-sub">Введите ваш логин, и новый временный пароль будет отправлен на corporate-почту
+                    <code>info@lkmotor.ru</code>.
+                </p>
+
+                <div class="input-group">
+                    <i class="fas fa-user"></i>
+                    <input type="text" id="forgotUsername" placeholder="Логин администратора" required
+                        autocomplete="username">
+                </div>
+                <button type="submit" class="btn-auth" style="background: #00966a;">
+                    <i class="fas fa-paper-plane"></i> Отправить новый пароль
+                </button>
+
+                <div style="margin-top: 14px; text-align: center;">
+                    <a href="#" id="linkBackToLogin" style="font-size: 12px; color: #64748b; text-decoration: none;"><i
+                            class="fas fa-arrow-left"></i> Назад к входу</a>
+                </div>
             </form>
         </div>
     </div>

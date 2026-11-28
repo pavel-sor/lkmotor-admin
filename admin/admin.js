@@ -1,4 +1,15 @@
-import { csrfHeaders } from '/src/csrf.js';
+// Заменяем import { csrfHeaders } from '/src/csrf.js'; на встроенную функцию:
+function getCsrfToken() {
+    const match = document.cookie.match(/(?:^|; )csrf_token=([^;]+)/);
+    return match ? decodeURIComponent(match[1]) : '';
+}
+
+function csrfHeaders(extra = {}) {
+    return {
+        ...extra,
+        'X-CSRF-Token': getCsrfToken()
+    };
+}
 
 // ===================================================
 // Защита от XSS
@@ -60,25 +71,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function formatCredentials(user, password) {
-        const prod = Array.isArray(user.productTypes) ? user.productTypes.join(', ') : (user.productType || '—');
+        // Подтягиваем данные менеджера: сначала из user, потом из кеша по manager_id
+        let mgrName = user.managerName || '';
+        let mgrPhone = user.managerPhone || '';
+
+        if ((!mgrName || !mgrPhone) && user.manager_id) {
+            const mgr = managersListCache.find(m => String(m.id) === String(user.manager_id));
+            if (mgr) {
+                mgrName = mgrName || mgr.full_name || '';
+                mgrPhone = mgrPhone || mgr.phone || '';
+            }
+        }
+
+        const prod = Array.isArray(user.productTypes)
+            ? user.productTypes.join(', ')
+            : (user.productType || '—');
+
         return `ДОСТУП В ЛИЧНЫЙ КАБИНЕТ ООО «ЛК-Мотор»
 ==================================================
-Клиент: ${user.company}
+Клиент: ${user.company || '—'}
 ИНН: ${user.inn || '—'}
-Телефон клиента: ${user.phone}
-Email клиента: ${user.email}
-Логин: ${user.username}
+Телефон клиента: ${user.phone || '—'}
+Email клиента: ${user.email || '—'}
+Логин: ${user.username || '—'}
 Пароль: ${password || 'Установлен администратором'}
 
 УСЛОВИЯ ДОГОВОРА:
-Номер договора: ${user.contractNumber}
+Номер договора: ${user.contractNumber || '—'}
 Период действия: с ${formatDate(user.contractStartDate)} по ${formatDate(user.contractEndDate)}
 Виды продукции: ${prod}
-Базис поставки: ${user.deliveryAddress}
+Базис поставки: ${user.deliveryAddress || '—'}
 
 ПЕРСОНАЛЬНЫЙ МЕНЕДЖЕР:
-ФИО: ${user.managerName}
-Телефон: ${user.managerPhone}
+ФИО: ${mgrName || '—'}
+Телефон: ${mgrPhone || '—'}
 
 Вход в кабинет: ${window.location.origin}/admin/login.html
 ==================================================`;
@@ -110,7 +136,7 @@ Email клиента: ${user.email}
 
                 showToast('✅ Успешный вход!');
                 setTimeout(() => {
-                    if (data.user.role === 'admin') {
+                    if (data.user.role === 'admin' || data.user.role === 'manager') {
                         window.location.href = 'dashboard.html';
                     } else {
                         window.location.href = '../app.html';
@@ -140,6 +166,11 @@ Email клиента: ${user.email}
     const btnCancelEdit = document.getElementById('btnCancelEdit');
 
     // Проверка сессии на сервере
+    let currentUserRole = 'admin';
+    let currentManagerId = null;
+    let currentManagerData = null;   // ← данные самого менеджера (если роль manager)
+    let managersListCache = [];
+
     try {
         const authCheck = await fetch('/api/me');
         if (!authCheck.ok) {
@@ -147,13 +178,34 @@ Email клиента: ${user.email}
             return;
         }
         const authUser = await authCheck.json();
-        if (authUser.role !== 'admin') {
+
+        if (authUser.role !== 'admin' && authUser.role !== 'manager') {
             window.location.href = 'login.html';
             return;
+        }
+
+        currentUserRole = authUser.role;
+        currentManagerId = authUser.managerId || null;
+
+        // Для менеджера — сохраняем его собственные данные,
+        // чтобы подставлять их в карточку доступа созданного клиента
+        if (authUser.role === 'manager') {
+            currentManagerData = {
+                full_name: authUser.company || authUser.username || '—',
+                phone: authUser.phone || '—'
+            };
         }
     } catch (err) {
         window.location.href = 'login.html';
         return;
+    }
+
+    // Скрытие вкладок для менеджера (Этап 6)
+    if (currentUserRole === 'manager') {
+        // Менеджеру доступны только: Клиенты, Заявки, Продления
+        document.getElementById('tabManagersBtn')?.remove();
+        document.querySelector('[data-tab="tab-content"]')?.remove();
+        document.querySelector('[data-tab="tab-vacancies"]')?.remove();
     }
 
     // ===================================================
@@ -181,6 +233,8 @@ Email клиента: ${user.email}
                     loadAndRenderRenewals();
                 } else if (targetTabId === 'tab-orders') {
                     loadAndRenderOrders();
+                } else if (targetTabId === 'tab-managers') {
+                    loadAndRenderManagers();
                 }
             }
         });
@@ -227,10 +281,77 @@ Email клиента: ${user.email}
             }
             clientsCache = await res.json();
             renderUsers(clientsCache);
+
+            // Заполняем dropdown-менеджеров (только админ)
+            await populateManagerDropdowns();
         } catch (err) {
             showToast('❌ Ошибка сети при получении клиентов');
         }
     }
+
+    // ===================================================
+    // DROPDOWN МЕНЕДЖЕРОВ ДЛЯ КАРТОЧКИ КЛИЕНТА
+    // ===================================================
+
+
+    async function populateManagerDropdowns() {
+        if (currentUserRole !== 'admin') return;
+
+        const newSelect = document.getElementById('newManagerSelect');
+        const editSelect = document.getElementById('editManagerSelect');
+        if (!newSelect && !editSelect) return;
+
+        try {
+            const res = await fetch('/api/admin/managers');
+            if (!res.ok) return;
+            const managers = await res.json();
+
+            // Только активные
+            managersListCache = managers.filter(m => m.is_active);
+
+            const optionsHtml = '<option value="">— Выберите менеджера —</option>' +
+                managersListCache.map(m =>
+                    `<option value="${m.id}">${escapeHtml(m.full_name)} (${escapeHtml(m.email || '—')})</option>`
+                ).join('');
+
+            if (newSelect) newSelect.innerHTML = optionsHtml;
+            if (editSelect) editSelect.innerHTML = optionsHtml;
+        } catch (e) {
+            console.error('Ошибка загрузки менеджеров для dropdown:', e);
+        }
+    }
+
+    // Показ инфо о выбранном менеджере
+    function showManagerInfo(selectEl, infoEl) {
+        if (!selectEl || !infoEl) return;
+
+        const id = selectEl.value;
+        if (!id) {
+            infoEl.style.display = 'none';
+            return;
+        }
+
+        const mgr = managersListCache.find(m => String(m.id) === String(id));
+        if (!mgr) {
+            infoEl.style.display = 'none';
+            return;
+        }
+
+        infoEl.style.display = 'block';
+        infoEl.innerHTML = `
+            <strong>${escapeHtml(mgr.full_name)}</strong><br>
+            Email: ${escapeHtml(mgr.email || '—')}<br>
+            Телефон: ${escapeHtml(mgr.phone || '—')}
+        `;
+    }
+
+    // Подписки на изменения
+    document.getElementById('newManagerSelect')?.addEventListener('change', (e) => {
+        showManagerInfo(e.target, document.getElementById('newManagerInfo'));
+    });
+    document.getElementById('editManagerSelect')?.addEventListener('change', (e) => {
+        showManagerInfo(e.target, document.getElementById('editManagerInfo'));
+    });
 
     function renderUsers(clients) {
         usersTableBody.innerHTML = '';
@@ -312,26 +433,43 @@ Email клиента: ${user.email}
                 const client = clientsCache.find(x => String(x.id) === String(id));
                 if (!client) return;
 
-                const newDate = prompt(`Введите новую дату окончания договора для "${client.company}" (ГГГГ-ММ-ДД):`, client.contractEndDate || '2027-12-31');
-                if (newDate && /^\d{4}-\d{2}-\d{2}$/.test(newDate.trim())) {
-                    try {
-                        const res = await fetch(`/api/admin/users/${client.id}`, {
-                            method: 'PUT',
-                            headers: csrfHeaders({ 'Content-Type': 'application/json' }),
-                            body: JSON.stringify({
-                                ...client,
-                                contractEndDate: newDate.trim()
-                            })
-                        });
-                        if (res.ok) {
-                            showToast(`✅ Договор продлен до ${formatDate(newDate.trim())}!`);
-                            loadAndRenderUsers();
-                        } else {
-                            showToast('❌ Ошибка при обновлении даты');
-                        }
-                    } catch (e) {
-                        showToast('❌ Ошибка сети');
+                const newDate = prompt(
+                    `Введите новую дату окончания договора для "${client.company}" (ГГГГ-ММ-ДД):`,
+                    client.contractEndDate || '2027-12-31'
+                );
+
+                if (!newDate || !/^\d{4}-\d{2}-\d{2}$/.test(newDate.trim())) return;
+
+                const payload = {
+                    username: client.username || '',
+                    company: client.company || '',
+                    inn: client.inn || '',
+                    phone: client.phone || '',
+                    email: client.email || '',
+                    contractNumber: client.contractNumber || '',
+                    productTypes: Array.isArray(client.productTypes) ? client.productTypes : [],
+                    contractStartDate: client.contractStartDate || '',
+                    contractEndDate: newDate.trim(),
+                    deliveryAddress: client.deliveryAddress || '',
+                    managerId: client.managerId ?? client.manager_id ?? null
+                };
+
+                try {
+                    const res = await fetch(`/api/admin/users/${client.id}`, {
+                        method: 'PUT',
+                        headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (res.ok) {
+                        showToast(`✅ Договор продлён до ${formatDate(newDate.trim())}!`);
+                        loadAndRenderUsers();
+                    } else {
+                        const data = await res.json().catch(() => ({}));
+                        showToast(`❌ ${data.error || 'Ошибка при обновлении даты'}`);
                     }
+                } catch (e) {
+                    showToast('❌ Ошибка сети');
                 }
             });
         });
@@ -375,29 +513,55 @@ Email клиента: ${user.email}
     let currentEditingId = null;
 
     function openEditModal(client) {
-        currentEditingId = client.id;
-        document.getElementById('editCompany').value = client.company || '';
-        const editInnInput = document.getElementById('editInn');
-        if (editInnInput) editInnInput.value = client.inn || '';
-        document.getElementById('editPhone').value = client.phone || '';
-        document.getElementById('editEmail').value = client.email || '';
-        document.getElementById('editUsername').value = client.username || '';
-        document.getElementById('editPassword').value = '';
-        document.getElementById('editContract').value = client.contractNumber || '';
-        document.getElementById('editContractStartDate').value = client.contractStartDate || '';
-        document.getElementById('editContractEndDate').value = client.contractEndDate || '';
-        document.getElementById('editManager').value = client.managerName || '';
-        document.getElementById('editManagerPhone').value = client.managerPhone || '';
-        const editManagerEmailInput = document.getElementById('editManagerEmail');
-        if (editManagerEmailInput) editManagerEmailInput.value = client.managerEmail || '';
-        document.getElementById('editDeliveryAddress').value = client.deliveryAddress || '';
+        console.log('🎯 openEditModal START');
+        console.log('🎯 client:', client);
+        try {
+            currentEditingId = client.id;
+            console.log('🎯 step 1: currentEditingId =', currentEditingId);
 
-        const clientProducts = Array.isArray(client.productTypes) ? client.productTypes : [];
-        document.querySelectorAll('#editProductGroup input[type="checkbox"]').forEach(cb => {
-            cb.checked = clientProducts.includes(cb.value);
-        });
+            document.getElementById('editCompany').value = client.company || '';
+            console.log('🎯 step 2: editCompany set');
 
-        editClientModal.style.display = 'flex';
+            const editInnInput = document.getElementById('editInn');
+            if (editInnInput) editInnInput.value = client.inn || '';
+            console.log('🎯 step 3: editInn set');
+
+            document.getElementById('editPhone').value = client.phone || '';
+            document.getElementById('editEmail').value = client.email || '';
+            document.getElementById('editUsername').value = client.username || '';
+            document.getElementById('editPassword').value = '';
+            document.getElementById('editContract').value = client.contractNumber || '';
+            document.getElementById('editContractStartDate').value = client.contractStartDate || '';
+            document.getElementById('editContractEndDate').value = client.contractEndDate || '';
+            document.getElementById('editDeliveryAddress').value = client.deliveryAddress || '';
+            console.log('🎯 step 4: all text fields set');
+
+            // ✅ Сброс и установка чекбоксов продукции
+            const selected = Array.isArray(client.productTypes) ? client.productTypes : [];
+            document.querySelectorAll('#editProductGroup input[type="checkbox"]').forEach(cb => {
+                cb.checked = selected.includes(cb.value);
+            });
+            console.log('🎯 step 5: checkboxes set');
+
+            // Менеджер — через dropdown (только если он есть в DOM)
+            const editManagerSelect = document.getElementById('editManagerSelect');
+            if (editManagerSelect) {
+                editManagerSelect.value = client.manager_id || client.managerId || '';
+                console.log('🎯 step 6: manager select set');
+                showManagerInfo(editManagerSelect, document.getElementById('editManagerInfo'));
+                console.log('🎯 step 7: showManagerInfo called');
+            }
+
+            console.log('🎯 step 8: opening modal');
+        } catch (err) {
+            console.error('❌ openEditModal ERROR:', err);
+            console.error('❌ stack:', err.stack);
+            return;
+        }
+
+        // ← ВАЖНО: показ модалки — вне try/catch, чтобы точно выполнился
+        document.getElementById('editClientModal').style.display = 'flex';
+        console.log('🎯 step 9: modal display = flex');
     }
 
     function closeEditModal() {
@@ -425,9 +589,23 @@ Email клиента: ${user.email}
                 return;
             }
 
+            // Менеджер обязателен только для админа
+            let managerId = null;
+            const managerSelect = document.getElementById('editManagerSelect');
+            if (managerSelect) {
+                managerId = managerSelect.value || null;
+            }
+
+            if (currentUserRole === 'admin' && !managerId) {
+                alert('Пожалуйста, выберите персонального менеджера!');
+                return;
+            }
+
             const updateData = {
                 company: document.getElementById('editCompany').value.trim(),
-                inn: document.getElementById('editInn') ? document.getElementById('editInn').value.trim() : '',
+                inn: document.getElementById('editInn')
+                    ? document.getElementById('editInn').value.trim()
+                    : '',
                 phone: document.getElementById('editPhone').value.trim(),
                 email: document.getElementById('editEmail').value.trim(),
                 username: document.getElementById('editUsername').value.trim(),
@@ -436,11 +614,7 @@ Email клиента: ${user.email}
                 productTypes: selectedProducts,
                 contractStartDate: document.getElementById('editContractStartDate').value,
                 contractEndDate: document.getElementById('editContractEndDate').value,
-                managerName: document.getElementById('editManager').value.trim(),
-                managerPhone: document.getElementById('editManagerPhone').value.trim(),
-                managerEmail: document.getElementById('editManagerEmail')
-                    ? document.getElementById('editManagerEmail').value.trim()
-                    : '',
+                managerId: managerId ? Number(managerId) : null,
                 deliveryAddress: document.getElementById('editDeliveryAddress').value.trim()
             };
 
@@ -478,6 +652,15 @@ Email клиента: ${user.email}
 
             const rawPassword = document.getElementById('newPassword').value.trim();
 
+            const managerSelect = document.getElementById('newManagerSelect');
+            const managerId = managerSelect ? managerSelect.value : null;
+
+            // Для менеджера dropdown отсутствует — сервер сам привяжет к нему
+            if (currentUserRole === 'admin' && !managerId) {
+                alert('Пожалуйста, выберите персонального менеджера!');
+                return;
+            }
+
             const newClientData = {
                 company: document.getElementById('newCompany').value.trim(),
                 inn: document.getElementById('newInn') ? document.getElementById('newInn').value.trim() : '',
@@ -489,11 +672,7 @@ Email клиента: ${user.email}
                 productTypes: selectedProducts,
                 contractStartDate: document.getElementById('newContractStartDate').value,
                 contractEndDate: document.getElementById('newContractEndDate').value,
-                managerName: document.getElementById('newManager').value.trim(),
-                managerPhone: document.getElementById('newManagerPhone').value.trim(),
-                managerEmail: document.getElementById('newManagerEmail')
-                    ? document.getElementById('newManagerEmail').value.trim()
-                    : '',
+                managerId: managerId ? Number(managerId) : null,
                 deliveryAddress: document.getElementById('newDeliveryAddress').value.trim()
             };
 
@@ -510,13 +689,39 @@ Email клиента: ${user.email}
                     return;
                 }
 
+                // Определяем, чьи данные менеджера попали в карточку
+                let mgrForCard = null;
+                let mgrIdForCard = null;
+
+                if (currentUserRole === 'admin' && managerId) {
+                    mgrForCard = managersListCache.find(m => String(m.id) === String(managerId)) || null;
+                    mgrIdForCard = Number(managerId);
+                } else if (currentUserRole === 'manager' && currentManagerData) {
+                    mgrForCard = currentManagerData;
+                    mgrIdForCard = currentManagerId;
+                }
+
+                // Показываем карточку доступа с паролем
                 if (issuedBlock && credentialsText) {
-                    credentialsText.textContent = formatCredentials(newClientData, rawPassword);
+                    const credentialData = {
+                        ...newClientData,
+                        manager_id: mgrIdForCard,
+                        managerName: mgrForCard ? (mgrForCard.full_name || '—') : '—',
+                        managerPhone: mgrForCard ? (mgrForCard.phone || '—') : '—'
+                    };
+                    credentialsText.textContent = formatCredentials(credentialData, rawPassword);
                     issuedBlock.style.display = 'block';
                     issuedBlock.scrollIntoView({ behavior: 'smooth' });
                 }
 
+                // Сбрасываем форму и dropdown менеджера
                 createUserForm.reset();
+
+                const newMgrSel = document.getElementById('newManagerSelect');
+                if (newMgrSel) newMgrSel.value = '';
+                const newMgrInfo = document.getElementById('newManagerInfo');
+                if (newMgrInfo) newMgrInfo.style.display = 'none';
+
                 showToast('🎉 Клиент создан и сохранен на сервере!');
                 loadAndRenderUsers();
             } catch (err) {
@@ -1118,19 +1323,21 @@ Email клиента: ${user.email}
                 </td>
                 <td>
                     <div class="table-actions-grid">
-                        ${r.status !== 'in_progress' && r.status !== 'done' ? `
-                            <button class="btn-sm btn-renew-take" data-id="${r.id}" title="Взять в работу">
-                                <i class="fas fa-play"></i>
-                            </button>
-                        ` : `
-                            <button class="btn-sm btn-renew-done" data-id="${r.id}" title="Отметить обработанной" ${r.status === 'done' ? 'disabled' : ''}>
-                                <i class="fas fa-check"></i>
-                            </button>
-                        `}
-                        <button class="btn-sm btn-del" data-id="${r.id}" title="Удалить заявку">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </div>
+    ${r.status !== 'in_progress' && r.status !== 'done' ? `
+        <button class="btn-sm btn-renew-take" data-id="${r.id}" title="Взять в работу">
+            <i class="fas fa-play"></i>
+        </button>
+    ` : `
+        <button class="btn-sm btn-renew-done" data-id="${r.id}" title="Отметить обработанной" ${r.status === 'done' ? 'disabled' : ''}>
+            <i class="fas fa-check"></i>
+        </button>
+    `}
+    ${currentUserRole === 'admin' ? `
+        <button class="btn-sm btn-del" data-id="${r.id}" title="Удалить заявку">
+            <i class="fas fa-trash"></i>
+        </button>
+    ` : ''}
+</div>
                 </td>
             `;
             renewalsTableBody.appendChild(tr);
@@ -1366,7 +1573,7 @@ Email клиента: ${user.email}
             });
         });
 
-                ordersTableBody.querySelectorAll('.btn-order-back').forEach(btn => {
+        ordersTableBody.querySelectorAll('.btn-order-back').forEach(btn => {
             btn.addEventListener('click', async () => {
                 const id = btn.getAttribute('data-id');
                 const back = btn.getAttribute('data-back');
@@ -1490,11 +1697,30 @@ Email клиента: ${user.email}
         const product = order.product || extractProductFromTypes(order.product_types) || '—';
         const volumeDisplay = order.volume ? `${order.volume} ${order.unit || 'тонн'}` : '—';
 
+        // Экранируем все пользовательские данные для безопасной вставки в HTML
+        const safe = {
+            id: escapeHtml(String(order.id)),
+            company: escapeHtml(order.company || '—'),
+            inn: escapeHtml(order.inn || '—'),
+            contract_number: escapeHtml(order.contract_number || '—'),
+            delivery_address: escapeHtml(order.delivery_address || '—'),
+            product: escapeHtml(product),
+            volumeDisplay: escapeHtml(volumeDisplay),
+            comment: order.comment ? escapeHtml(order.comment) : '—',
+            admin_comment: order.admin_comment ? escapeHtml(order.admin_comment) : '',
+            manager_name: escapeHtml(order.manager_name || '—'),
+            manager_phone: escapeHtml(order.manager_phone || '—'),
+            statusLabel: escapeHtml(ORDER_STATUS_LABELS[order.status] || order.status || '—'),
+            statusClass: escapeHtml(order.status || 'new'),
+            created_at: escapeHtml(formatDateTime(order.created_at)),
+            generated_at: escapeHtml(new Date().toLocaleString('ru-RU'))
+        };
+
         const html = `<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<title>Заявка №${order.id} — ООО «ЛК-Мотор»</title>
+<title>Заявка №${safe.id} — ООО «ЛК-Мотор»</title>
 <style>
   @media print { @page { size: A4; margin: 15mm; } body { margin: 0; } }
   body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; font-size: 12px; line-height: 1.5; max-width: 800px; margin: 0 auto; padding: 20px; }
@@ -1517,36 +1743,36 @@ Email клиента: ${user.email}
 <body>
   <div class="header-row">
     <div>
-      <h1>Заявка на отгрузку №${order.id}</h1>
+      <h1>Заявка на отгрузку №${safe.id}</h1>
       <div class="sub">ООО «ЛК-Мотор» · ОГРН 1075603000076 · ИНН 5603018575<br>г. Самара, ул. Крупской, 1А, этаж 3, комната 306 · +7 (846) 300-20-20</div>
     </div>
     <div style="text-align:right;">
       <div style="font-size:11px; color:#64748b;">Создана</div>
-      <div style="font-weight:700;">${formatDateTime(order.created_at)}</div>
-      <div style="margin-top:6px;"><span class="status-badge status-${order.status}">${ORDER_STATUS_LABELS[order.status] || order.status}</span></div>
+      <div style="font-weight:700;">${safe.created_at}</div>
+      <div style="margin-top:6px;"><span class="status-badge status-${safe.statusClass}">${safe.statusLabel}</span></div>
     </div>
   </div>
 
   <div class="section">
     <h2>Клиент</h2>
-    <div class="row"><div class="label">Компания:</div><div class="value">${order.company || '—'}</div></div>
-    <div class="row"><div class="label">ИНН:</div><div class="value">${order.inn || '—'}</div></div>
-    <div class="row"><div class="label">Договор:</div><div class="value">${order.contract_number || '—'}</div></div>
-    <div class="row"><div class="label">Адрес доставки:</div><div class="value">${order.delivery_address || '—'}</div></div>
+    <div class="row"><div class="label">Компания:</div><div class="value">${safe.company}</div></div>
+    <div class="row"><div class="label">ИНН:</div><div class="value">${safe.inn}</div></div>
+    <div class="row"><div class="label">Договор:</div><div class="value">${safe.contract_number}</div></div>
+    <div class="row"><div class="label">Адрес доставки:</div><div class="value">${safe.delivery_address}</div></div>
   </div>
 
   <div class="section">
     <h2>Заявка</h2>
-    <div class="row"><div class="label">Продукция:</div><div class="value">${product}</div></div>
-    <div class="row"><div class="label">Объём:</div><div class="value"><strong>${volumeDisplay}</strong></div></div>
-        <div class="row"><div class="label">Комментарий клиента:</div><div class="value">${order.comment || '—'}</div></div>
-    ${order.admin_comment ? `<div class="row"><div class="label">Комментарий менеджера:</div><div class="value">${order.admin_comment}</div></div>` : ''}
+    <div class="row"><div class="label">Продукция:</div><div class="value">${safe.product}</div></div>
+    <div class="row"><div class="label">Объём:</div><div class="value"><strong>${safe.volumeDisplay}</strong></div></div>
+    <div class="row"><div class="label">Комментарий клиента:</div><div class="value">${safe.comment}</div></div>
+    ${safe.admin_comment ? `<div class="row"><div class="label">Комментарий менеджера:</div><div class="value">${safe.admin_comment}</div></div>` : ''}
   </div>
 
   <div class="section">
     <h2>Менеджер</h2>
-    <div class="row"><div class="label">ФИО:</div><div class="value">${order.manager_name || '—'}</div></div>
-    <div class="row"><div class="label">Телефон:</div><div class="value">${order.manager_phone || '—'}</div></div>
+    <div class="row"><div class="label">ФИО:</div><div class="value">${safe.manager_name}</div></div>
+    <div class="row"><div class="label">Телефон:</div><div class="value">${safe.manager_phone}</div></div>
   </div>
 
   <div class="signature">
@@ -1555,7 +1781,7 @@ Email клиента: ${user.email}
   </div>
 
   <div class="footer">
-    Документ сформирован автоматически ${new Date().toLocaleString('ru-RU')} · lkmotor.ru
+    Документ сформирован автоматически ${safe.generated_at} · lkmotor.ru
   </div>
 
   <script>window.onload = function() { window.print(); };</script>
@@ -2004,4 +2230,290 @@ Email клиента: ${user.email}
     // Загружаем список заявок сразу, чтобы при переключении на вкладку данные уже были готовы
     loadAndRenderOrders();
 
+    // ===================================================
+    // 10. УПРАВЛЕНИЕ МЕНЕДЖЕРАМИ
+    // ===================================================
+    const managersTableBody = document.getElementById('managersTableBody');
+    const btnCreateManager = document.getElementById('btnCreateManager');
+    const createManagerModal = document.getElementById('createManagerModal');
+    const createManagerForm = document.getElementById('createManagerForm');
+    const btnCancelCreateManagerModal = document.getElementById('btnCancelCreateManagerModal');
+    const btnCancelCreateManager = document.getElementById('btnCancelCreateManager');
+    const btnGenMgrPass = document.getElementById('btnGenMgrPass');
+
+    const editManagerModal = document.getElementById('editManagerModal');
+    const editManagerForm = document.getElementById('editManagerForm');
+    const btnCancelEditManagerModal = document.getElementById('btnCancelEditManagerModal');
+    const btnCancelEditManager = document.getElementById('btnCancelEditManager');
+
+    let managersCache = [];
+
+    // ===== Загрузка списка менеджеров =====
+    async function loadAndRenderManagers() {
+        if (!managersTableBody) return;
+        if (currentUserRole !== 'admin') return;   // ← добавили защиту
+
+        try {
+            const res = await fetch('/api/admin/managers');
+            if (!res.ok) {
+                showToast('❌ Ошибка загрузки списка менеджеров');
+                return;
+            }
+            managersCache = await res.json();
+            renderManagersTable(managersCache);
+        } catch (err) {
+            console.error(err);
+            showToast('❌ Ошибка сети при получении менеджеров');
+        }
+    }
+
+    // ===== Рендер таблицы менеджеров =====
+    function renderManagersTable(list) {
+        managersTableBody.innerHTML = '';
+
+        if (!list || list.length === 0) {
+            managersTableBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color:#94a3b8; padding:24px;">Менеджеры пока не добавлены</td></tr>`;
+            return;
+        }
+
+        list.forEach(m => {
+            const statusClass = m.is_active ? 'status-active' : 'status-expired';
+            const statusLabel = m.is_active ? '✅ Активен' : '⛔ Деактивирован';
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>
+                    <strong>${escapeHtml(m.full_name || '—')}</strong>
+                    <div style="font-size:11px; margin-top:2px;">Логин: <code>${escapeHtml(m.username || '—')}</code></div>
+                </td>
+                <td>
+                    <div><i class="fas fa-envelope"></i> ${escapeHtml(m.email || '—')}</div>
+                    <div style="font-size:11px; color:#64748b;"><i class="fas fa-phone"></i> ${escapeHtml(m.phone || '—')}</div>
+                </td>
+                <td>
+                    <strong>${m.clients_count || 0}</strong>
+                </td>
+                <td>
+                    <span class="status-badge ${statusClass}">${statusLabel}</span>
+                </td>
+                <td>
+                    <div class="table-actions-grid" style="grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(1, auto);">
+                        <button class="btn-sm btn-edit-manager" data-id="${m.id}" title="Редактировать">
+                            <i class="fas fa-pen"></i>
+                        </button>
+                        <button class="btn-sm ${m.is_active ? 'btn-del' : 'btn-renew'}" data-id="${m.id}" data-toggle="1" title="${m.is_active ? 'Деактивировать' : 'Активировать'}">
+                            <i class="fas ${m.is_active ? 'fa-ban' : 'fa-check'}"></i>
+                        </button>
+                    </div>
+                </td>
+            `;
+            managersTableBody.appendChild(tr);
+        });
+
+        // ===== Обработчики =====
+        managersTableBody.querySelectorAll('.btn-edit-manager').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const id = btn.getAttribute('data-id');
+                const manager = managersCache.find(x => String(x.id) === String(id));
+                if (manager) openEditManagerModal(manager);
+            });
+        });
+
+        managersTableBody.querySelectorAll('[data-toggle="1"]').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const id = btn.getAttribute('data-id');
+                const manager = managersCache.find(x => String(x.id) === String(id));
+                if (!manager) return;
+
+                const action = manager.is_active ? 'деактивировать' : 'активировать';
+                if (!confirm(`${action[0].toUpperCase() + action.slice(1)} менеджера «${manager.full_name}»?`)) return;
+
+                try {
+                    const res = await fetch(`/api/admin/managers/${id}/toggle-active`, {
+                        method: 'POST',
+                        headers: csrfHeaders()
+                    });
+
+                    const data = await res.json();
+
+                    if (!res.ok) {
+                        showToast(`❌ ${data.error || 'Ошибка смены статуса'}`);
+                        return;
+                    }
+
+                    showToast(data.is_active ? '✅ Менеджер активирован' : '⛔ Менеджер деактивирован');
+                    loadAndRenderManagers();
+                } catch (e) {
+                    showToast('❌ Ошибка сети');
+                }
+            });
+        });
+    }
+
+    // ===== Генератор пароля для менеджера =====
+    if (btnGenMgrPass) {
+        btnGenMgrPass.addEventListener('click', () => {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789#@!';
+            let pass = '';
+            for (let i = 0; i < 10; i++) {
+                pass += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            const input = document.getElementById('mgrPassword');
+            if (input) input.value = pass;
+            showToast('🔑 Сгенерирован новый пароль');
+        });
+    }
+
+    // ===== Открытие/закрытие модалки создания =====
+    if (btnCreateManager) {
+        btnCreateManager.addEventListener('click', () => {
+            if (createManagerForm) createManagerForm.reset();
+            createManagerModal.style.display = 'flex';
+        });
+    }
+
+    function closeCreateManagerModal() {
+        if (createManagerModal) createManagerModal.style.display = 'none';
+    }
+
+    if (btnCancelCreateManagerModal) btnCancelCreateManagerModal.addEventListener('click', closeCreateManagerModal);
+    if (btnCancelCreateManager) btnCancelCreateManager.addEventListener('click', closeCreateManagerModal);
+
+    if (createManagerModal) {
+        createManagerModal.addEventListener('click', (e) => {
+            if (e.target === createManagerModal) closeCreateManagerModal();
+        });
+    }
+
+    // ===== Отправка формы создания =====
+    if (createManagerForm) {
+        createManagerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const full_name = document.getElementById('mgrFullName').value.trim();
+            const phone = document.getElementById('mgrPhone').value.trim();
+            const email = document.getElementById('mgrEmail').value.trim();
+            const username = document.getElementById('mgrUsername').value.trim();
+            const password = document.getElementById('mgrPassword').value.trim();
+
+            if (!full_name || !email || !username || !password) {
+                showToast('❌ Заполните обязательные поля');
+                return;
+            }
+            if (password.length < 6) {
+                showToast('❌ Пароль должен быть не короче 6 символов');
+                return;
+            }
+
+            const submitBtn = createManagerForm.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Создание...';
+
+            try {
+                const res = await fetch('/api/admin/managers', {
+                    method: 'POST',
+                    headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({ full_name, phone, email, username, password })
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    showToast(`❌ ${data.error || 'Ошибка создания'}`);
+                    return;
+                }
+
+                showToast(`✅ Менеджер «${full_name}» создан`);
+                closeCreateManagerModal();
+                loadAndRenderManagers();
+            } catch (err) {
+                showToast('❌ Ошибка сети');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+        });
+    }
+
+    // ===== Открытие модалки редактирования =====
+    function openEditManagerModal(manager) {
+        document.getElementById('editManagerId').value = manager.id;
+        document.getElementById('editMgrFullName').value = manager.full_name || '';
+        document.getElementById('editMgrPhone').value = manager.phone || '';
+        document.getElementById('editMgrEmail').value = manager.email || '';
+        document.getElementById('editMgrPassword').value = '';
+
+        document.getElementById('editMgrStatusText').textContent = manager.is_active ? '✅ Активен' : '⛔ Деактивирован';
+        document.getElementById('editMgrClientsInfo').textContent = `Клиентов: ${manager.clients_count || 0}`;
+
+        editManagerModal.style.display = 'flex';
+    }
+
+    function closeEditManagerModal() {
+        if (editManagerModal) editManagerModal.style.display = 'none';
+    }
+
+    if (btnCancelEditManagerModal) btnCancelEditManagerModal.addEventListener('click', closeEditManagerModal);
+    if (btnCancelEditManager) btnCancelEditManager.addEventListener('click', closeEditManagerModal);
+
+    if (editManagerModal) {
+        editManagerModal.addEventListener('click', (e) => {
+            if (e.target === editManagerModal) closeEditManagerModal();
+        });
+    }
+
+    // ===== Отправка формы редактирования =====
+    if (editManagerForm) {
+        editManagerForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const id = document.getElementById('editManagerId').value;
+            const full_name = document.getElementById('editMgrFullName').value.trim();
+            const phone = document.getElementById('editMgrPhone').value.trim();
+            const email = document.getElementById('editMgrEmail').value.trim();
+            const password = document.getElementById('editMgrPassword').value.trim();
+
+            if (!full_name || !email) {
+                showToast('❌ Заполните обязательные поля');
+                return;
+            }
+            if (password && password.length < 6) {
+                showToast('❌ Новый пароль должен быть не короче 6 символов');
+                return;
+            }
+
+            const submitBtn = editManagerForm.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Сохранение...';
+
+            try {
+                const res = await fetch(`/api/admin/managers/${id}`, {
+                    method: 'PUT',
+                    headers: csrfHeaders({ 'Content-Type': 'application/json' }),
+                    body: JSON.stringify({ full_name, phone, email, password })
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    showToast(`❌ ${data.error || 'Ошибка сохранения'}`);
+                    return;
+                }
+
+                showToast('✅ Данные менеджера обновлены');
+                closeEditManagerModal();
+                loadAndRenderManagers();
+            } catch (err) {
+                showToast('❌ Ошибка сети');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = originalText;
+            }
+        });
+    }
+
+    // Загружаем менеджеров только для админа (у менеджера нет прав на этот эндпоинт)
+    if (currentUserRole === 'admin') {
+        loadAndRenderManagers();
+    }
 });

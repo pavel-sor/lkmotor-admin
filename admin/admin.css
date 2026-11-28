@@ -22,7 +22,6 @@ body.login-page {
     padding: 20px;
 }
 
-
 .logo {
     height: 36px;
     width: auto;
@@ -170,12 +169,24 @@ body.login-page {
     transition: 0.2s ease;
 }
 
+.btn-back-header i,
+.logout-btn i {
+    font-size: 12px;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(1px);   /* ← микро-сдвиг вниз */
+}
+
 .btn-back-header:hover {
-    background: var(--color-primary, #053c3c);
     background: var(--color-primary-light, #00966a);
 }
 
 .logout-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
     background: #ef4444;
     color: #ffffff;
     border: none;
@@ -204,6 +215,8 @@ body.login-page {
     margin-bottom: 24px;
     border: 1px solid #e2e8f0;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+    overflow: visible;
+    /* ← добавили */
 }
 
 .edit-section h3 {
@@ -279,6 +292,20 @@ body.login-page {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
     gap: 12px 16px;
+}
+
+.form-grid>* {
+    min-width: 0;
+    /* ← критично для grid + вложенных flex */
+}
+
+.form-grid-full {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+.form-grid input {
+    width: 100%;
 }
 
 @media (max-width: 680px) {
@@ -518,7 +545,7 @@ body.login-page {
     background: var(--color-primary-light, #00966a);
 }
 
-/* Модальное окно редактирования клиента */
+/* Модальное окно */
 .admin-modal-backdrop {
     position: fixed;
     top: 0;
@@ -546,7 +573,6 @@ body.login-page {
     animation: modalFadeIn 0.2s ease-out;
 }
 
-/* Принудительно расширяем модальное окно редактирования новости на ПК */
 #editNewsModal .admin-modal-box {
     width: 95vw !important;
     max-width: 1200px !important;
@@ -667,19 +693,14 @@ body.login-page {
 }
 
 .product-check-item input[type="checkbox"] {
-    width: 16px;
-    height: 16px;
-    accent-color: var(--color-accent-teal);
-    cursor: pointer;
-    accent-color: var(--color-primary-light, #00966a);
-    margin-top: 3px;
     width: 15px;
     height: 15px;
+    accent-color: var(--color-primary-light, #00966a);
     cursor: pointer;
     flex-shrink: 0;
 }
 
-/* ===== СЕТКА КНОПОК ДЕЙСТВИЙ В ТАБЛИЦЕ (2 КОЛОНКИ, 2 СТРОКИ) ===== */
+/* ===== СЕТКА КНОПОК ДЕЙСТВИЙ В ТАБЛИЦЕ ===== */
 .table-actions-grid {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -701,44 +722,11 @@ body.login-page {
     font-size: 11px;
 }
 
-/* Базовый контейнер кнопок шапки */
+/* Контейнер кнопок шапки */
 .admin-header-actions {
     display: flex;
     gap: 10px;
     align-items: center;
-}
-
-/* ===== АДАПТИВ МЕНЕЕ 748PX ===== */
-@media (max-width: 748px) {
-    .admin-header {
-        flex-direction: column;
-        align-items: flex-start;
-        gap: 12px;
-        padding: 14px 16px;
-    }
-
-    .admin-header h2 {
-        width: 100%;
-        font-size: 16px;
-    }
-
-    .admin-header-actions {
-        width: 100%;
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
-    }
-
-    .btn-back-header {
-        padding: 6px 12px;
-        font-size: 12px;
-    }
-
-    .logout-btn {
-        padding: 6px 14px;
-        font-size: 12px;
-    }
 }
 
 /* ===================================================
@@ -811,42 +799,204 @@ body.login-page {
     }
 }
 
-/* ========================================
-   АДАПТИВНЫЙ СЛАЙДЕР ВКЛАДОК ДЛЯ СМАРТФОНОВ
-   ======================================== */
-@media (max-width: 768px) {
-    .admin-tabs-nav {
-        display: flex;
-        overflow-x: auto;
-        scroll-snap-type: x mandatory;
-        gap: 10px;
-        padding-bottom: 10px;
-        margin-bottom: 20px;
-        scrollbar-width: thin;
-        -webkit-overflow-scrolling: touch;
-    }
-
-    .admin-tabs-nav::-webkit-scrollbar {
-        height: 4px;
-    }
-
-    .admin-tabs-nav::-webkit-scrollbar-thumb {
-        background: #cbd5e1;
-        border-radius: 2px;
-    }
-
-    .admin-tab-btn {
-        flex: 0 0 auto;
-        /* Кнопки не сжимаются, позволяя прокручивать их вбок */
-        scroll-snap-align: start;
-        white-space: nowrap;
-        /* Текст кнопок не переносится */
-        font-size: 13px;
-        padding: 10px 16px;
-    }
+/* Заголовки разделов */
+.admin-tab-pane h1 {
+    margin-bottom: 24px;
+    color: #0a2b3a;
+    font-size: 24px;
+    font-weight: 800;
 }
 
-/* ===== Кнопка «Редактировать вакансию» ===== */
+/* Бейджи на вкладках */
+.tab-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 20px;
+    padding: 0 6px;
+    margin-left: 6px;
+    background: #ef4444;
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    border-radius: 10px;
+    line-height: 1;
+}
+
+/* Статусы */
+.status-new {
+    background: #fee2e2;
+    color: #991b1b;
+    border: 1px solid #ef4444;
+}
+
+.status-confirmed {
+    background: #dbeafe;
+    color: #1e40af;
+    border: 1px solid #3b82f6;
+}
+
+.status-in_progress {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+}
+
+.status-done {
+    background: #dcfce7;
+    color: #166534;
+    border: 1px solid #22c55e;
+}
+
+/* Иконки внутри кнопок не перехватывают клики */
+.btn-sm i,
+.btn-edit i,
+.btn-renew i,
+.btn-del i,
+.btn-copy-one i,
+.btn-edit-manager i,
+.btn-edit-news i,
+.btn-edit-vacancy i,
+.btn-del-news i,
+.btn-del-vacancy i,
+button i,
+button svg {
+    pointer-events: none;
+}
+
+/* ============================================
+   QUILL-РЕДАКТОР — фикс высоты и наезда кнопки
+   ============================================ */
+.quill-editor-wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-width: 100%;
+    /* min-height: 220px; */
+    max-height: 400px;
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    overflow: hidden;
+    box-sizing: border-box;
+    position: relative;
+}
+
+.quill-editor-wrapper .ql-toolbar.ql-snow {
+    flex: 0 0 auto;
+    width: 100%;
+    border: none !important;
+    border-bottom: 1px solid #e2e8f0 !important;
+    border-radius: 0 !important;
+    padding: 6px 8px;
+    background: #f8fafc;
+    box-sizing: border-box;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+}
+
+.quill-editor-wrapper .ql-toolbar.ql-snow .ql-formats {
+    margin-right: 6px;
+    margin-bottom: 2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+}
+
+/* Контейнер редактора: забирает всё оставшееся место и скроллится */
+.quill-editor-wrapper .ql-container.ql-snow {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto !important;
+    max-height: none !important;
+    border: none !important;
+    border-radius: 0 !important;
+    overflow: hidden;
+    /* ← было visible, теперь hidden */
+    width: 100%;
+    box-sizing: border-box;
+    font-size: 14px;
+    position: relative;
+}
+
+/* Сам редактируемый блок: min-height, чтобы поле было видно */
+.quill-editor-wrapper .ql-editor {
+    padding: 12px 14px;
+    min-height: 150px;
+    height: 100%;
+    overflow-y: auto;
+    overflow-wrap: break-word;
+    word-wrap: break-word;
+    word-break: break-word;
+    white-space: pre-wrap;
+    box-sizing: border-box;
+    outline: none;
+}
+
+.quill-editor-wrapper .ql-editor.ql-blank::before {
+    left: 14px;
+    right: 14px;
+    color: #94a3b8;
+    font-style: normal;
+    pointer-events: none;
+}
+
+.admin-table a {
+    font-size: 12px;
+    color: #00966a;
+    text-decoration: none;
+}
+
+.admin-table a:hover {
+    text-decoration: underline;
+}
+
+/* Кнопки создания (статьи, вакансии) */
+.btn-action-primary {
+    display: flex;
+    width: 100%;
+    margin-top: 20px;
+    padding: 0 28px;
+    height: 48px;
+    background: var(--color-primary, #053c3c);
+    color: #ffffff;
+    border: none;
+    border-radius: 10px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: background 0.2s ease;
+}
+
+.btn-action-primary:hover {
+    background: var(--color-primary-light, #00966a);
+}
+
+/* Стилизованный select */
+.form-select-styled {
+    width: 100%;
+    height: 44px;
+    padding: 0 12px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    font-size: 14px;
+    background: #f8fafc;
+    color: #1e293b;
+    outline: none;
+}
+
+.form-select-styled:focus {
+    border-color: var(--color-primary-light, #00966a);
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(0, 150, 106, 0.15);
+}
+
+/* Кнопка «Редактировать вакансию» */
 .btn-edit-vacancy {
     background: var(--color-primary, #053c3c);
     color: #ffffff;
@@ -857,78 +1007,322 @@ body.login-page {
     background: var(--color-primary-light, #00966a);
 }
 
-.tab-badge {
+/* ============================================
+   СКРЫТЫЕ ЭЛЕМЕНТЫ (ДЛЯ ДОСТУПНОСТИ)
+   ============================================ */
+.visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    border: 0;
+    padding: 0;
+    white-space: nowrap;
+    clip-path: inset(100%);
+    clip: rect(0 0 0 0);
+    overflow: hidden;
+}
+
+/* Сброс стилей fieldset/legend */
+fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+}
+
+fieldset legend {
+    padding: 0;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #475569;
+    display: block;
+}
+
+/* ==========================================================
+   ЕДИНЫЙ АДАПТИВ ДЛЯ МОБИЛЬНЫХ (≤768px)
+   ⚠️ ВАЖНО: весь блок в самом КОНЦЕ файла
+   ========================================================== */
+@media (max-width: 768px) {
+
+    /* --- Общее --- */
+    body {
+        overflow-x: hidden;
+    }
+
+    /* --- ADMIN-HEADER: одна строка, компактные кнопки --- */
+    .admin-header {
+        flex-direction: row;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 8px;
+        padding: 10px 12px;
+        padding-top: calc(10px + env(safe-area-inset-top));
+        padding-left: calc(12px + env(safe-area-inset-left));
+        padding-right: calc(12px + env(safe-area-inset-right));
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .admin-header .logo {
+        height: 24px;
+        flex-shrink: 0;
+    }
+
+    .admin-header h1,
+    .admin-header h2 {
+        display: none !important;
+    }
+
+    .admin-header-actions {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: nowrap;
+        flex-shrink: 0;
+        width: auto;
+    }
+
+    .btn-back-header,
+    .logout-btn {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border-radius: 50%;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        min-width: 20px;
-        height: 20px;
-        padding: 0 6px;
-        margin-left: 6px;
-        background: #ef4444;
-        color: #ffffff;
-        font-size: 11px;
-        font-weight: 700;
-        border-radius: 10px;
+        font-size: 0;
+        line-height: 0;
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    .btn-back-header i,
+    .logout-btn i {
+        font-size: 14px;
         line-height: 1;
+        margin: 0;
     }
 
-    .status-new {
-        background: #fee2e2;
-        color: #991b1b;
-        border: 1px solid #ef4444;
+    .btn-back-header,
+    .logout-btn {
+        gap: 0;
     }
 
-    .status-in_progress {
-        background: #fef3c7;
-        color: #92400e;
-        border: 1px solid #f59e0b;
+    .logout-btn {
+        background: #ef4444;
     }
 
-    .status-done {
-        background: #dcfce7;
-        color: #166534;
-        border: 1px solid #22c55e;
+    .logout-btn:hover {
+        background: #dc2626;
     }
 
+    /* --- Заголовки вкладок скрываем --- */
+    .admin-tab-pane>h1 {
+        display: none !important;
+    }
 
+    /* --- Табы: одна строка, растянуты поровну --- */
+    .admin-tabs-nav {
+        display: flex;
+        flex-wrap: nowrap;
+        gap: 6px;
+        padding-bottom: 10px;
+        margin-bottom: 16px;
+        border-bottom: none;
+        overflow: hidden;
+        scrollbar-width: none;
+    }
 
-    .tab-badge {
-        display: inline-flex;
-        align-items: center;
+    .admin-tabs-nav::-webkit-scrollbar {
+        display: none;
+    }
+
+    .admin-tab-btn {
+        flex: 1 1 auto;
         justify-content: center;
-        min-width: 20px;
-        height: 20px;
-        padding: 0 6px;
-        margin-left: 6px;
-        background: #ef4444;
-        color: #ffffff;
-        font-size: 11px;
-        font-weight: 700;
+        white-space: nowrap;
+        font-size: 12px;
+        padding: 8px 10px;
+        min-width: 0;
+    }
+
+    .admin-tab-btn i {
+        font-size: 12px;
+    }
+
+    /* --- Контейнер и секции --- */
+    .admin-container {
+        margin-top: 16px;
+        padding: 0 12px;
+    }
+
+    .edit-section {
+        padding: 18px 14px;
+        margin-bottom: 16px;
+    }
+
+    .edit-section h3 {
+        font-size: 15px !important;
+    }
+
+    .section-desc {
+        font-size: 12px !important;
+        margin-bottom: 14px !important;
+    }
+
+    /* --- Формы: одна колонка --- */
+    .form-grid {
+        grid-template-columns: 1fr;
+        gap: 12px 0;
+    }
+
+    /* --- Модалки --- */
+    .admin-modal-box {
+        width: 100%;
+        padding: 20px 16px;
+        border-radius: 12px;
+    }
+
+    /* --- Кнопка «Опубликовать статью/вакансию» — на всю ширину --- */
+    .btn-action-primary,
+    button[id^="btnCreate"] {
+        width: 100%;
+        justify-content: center;
+    }
+
+    /* ============================================
+       QUILL: мобильная раскладка (компактнее)
+       ============================================ */
+    .quill-editor-wrapper {
+        height: 220px;
+    }
+
+    .quill-editor-wrapper .ql-toolbar.ql-snow {
+        padding: 4px 6px;
+        gap: 2px;
+    }
+
+    .quill-editor-wrapper .ql-toolbar.ql-snow .ql-formats {
+        margin-right: 4px;
+        margin-bottom: 2px;
+    }
+
+    .quill-editor-wrapper .ql-toolbar.ql-snow button {
+        width: 24px;
+        height: 24px;
+        padding: 2px;
+    }
+
+    .quill-editor-wrapper .ql-toolbar.ql-snow .ql-picker {
+        font-size: 12px;
+    }
+
+    .quill-editor-wrapper .ql-editor {
+        padding: 10px 12px;
+        font-size: 13px;
+    }
+
+    /* ============================================
+       ТАБЛИЦА → КАРТОЧКИ (все поля в одну колонку)
+       ============================================ */
+    .admin-table thead {
+        display: none;
+    }
+
+    .admin-table,
+    .admin-table tbody,
+    .admin-table tr,
+    .admin-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .admin-table tr {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
         border-radius: 10px;
-        line-height: 1;
+        padding: 14px 12px;
+        margin-bottom: 12px;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
     }
 
-    .status-new {
-        background: #fee2e2;
-        color: #991b1b;
-        border: 1px solid #ef4444;
+    .admin-table tr:last-child {
+        margin-bottom: 0;
     }
 
-    .status-confirmed {
-        background: #dbeafe;
-        color: #1e40af;
-        border: 1px solid #3b82f6;
+    .admin-table td {
+        display: block;
+        padding: 0;
+        border-bottom: none;
+        font-size: 13px;
+        line-height: 1.4;
+        margin-bottom: 12px;
     }
 
-    .status-in_progress {
-        background: #fef3c7;
-        color: #92400e;
-        border: 1px solid #f59e0b;
+    .admin-table td:last-child {
+        margin-bottom: 0;
     }
 
-    .status-done {
-        background: #dcfce7;
-        color: #166534;
-        border: 1px solid #22c55e;
+    .admin-table td::before {
+        content: attr(data-label);
+        display: block;
+        font-weight: 600;
+        color: #64748b;
+        font-size: 11px;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+        margin-bottom: 4px;
     }
+
+    .admin-table td[data-label=""]::before,
+    .admin-table td:not([data-label])::before {
+        display: none;
+    }
+
+    .admin-table td[data-label="Действия"] {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px dashed #cbd5e1;
+        margin-bottom: 0;
+    }
+
+    .admin-table td[data-label="Действия"]::before {
+        margin-bottom: 8px;
+    }
+
+    .admin-table td[data-label="Действия"] .table-actions-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(60px, 1fr));
+        gap: 8px;
+        width: 100%;
+        min-width: 0;
+    }
+
+    .admin-table td[data-label="Действия"] .btn-sm {
+        height: 42px;
+        margin: 0;
+        font-size: 14px;
+        width: 100%;
+    }
+
+    .table-responsive {
+        overflow-x: visible;
+        margin-top: 0;
+        -webkit-overflow-scrolling: touch;
+    }
+}
+
+
+/* Секция «История» — всегда ниже формы, без наездов */
+.edit-section-history {
+    margin-top: 32px;
+    position: relative;
+    z-index: 1;
+    clear: both;
+}
+
+.ql-container.ql-snow {
+    height: auto !important;
+}

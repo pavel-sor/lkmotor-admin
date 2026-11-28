@@ -4,22 +4,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Админ-панель — ООО «ЛК-Мотор»</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-        integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw=="
-        crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <title>Админ-панель (Контент и Вакансии) — ООО «ЛК-Мотор»</title>
+    <!-- Quill — локально, ДО своих стилей -->
+    <link href="/vendor/quill/quill.snow.css" rel="stylesheet">
+    <!-- Font Awesome — локально -->
+    <link rel="stylesheet" href="/vendor/fontawesome.min.css" />
+    <!-- Свои стили — ПОСЛЕДНИМИ, чтобы перебивать Quill -->
     <link rel="stylesheet" href="admin.css">
-    <link rel="stylesheet" href="/src/theme.css" />
-    <meta http-equiv="Content-Security-Policy" content="
-    default-src 'self';
-    script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;
-    style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com https://cdn.jsdelivr.net;
-    font-src 'self' https://cdnjs.cloudflare.com https://fonts.gstatic.com;
-    img-src 'self' data:;
-    connect-src 'self' https://cdn.jsdelivr.net;
-">
-    <!-- Подключение стилей Quill.js -->
-    <link href="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.snow.css" rel="stylesheet">
+
 </head>
 
 <body>
@@ -29,355 +21,37 @@
             <a href="#top" class="logo-link">
                 <img class="logo" src="/img/logo2.png" alt="ЛК-Мотор">
             </a>
-            <h2>Панель управления</h2>
+            <h2>Управление сайтом (CMS)</h2>
             <div class="admin-header-actions">
-                <a href="../app.html" class="btn-back-header">
-                    <i class="fas fa-user-circle"></i> В личный кабинет
-                </a>
-                <a href="../index.html" class="btn-back-header">
+                <a href="https://lkmotor.ru" class="btn-back-header">
                     <i class="fas fa-arrow-left"></i> На сайт
                 </a>
-                <button class="logout-btn" id="logoutBtn">Выйти</button>
+                <button type="button" class="btn-back-header" id="btnOpenPasswordModal">
+                    <i class="fas fa-key"></i> Сменить пароль
+                </button>
+                <button class="logout-btn" id="logoutBtn" title="Выйти" aria-label="Выйти">
+                    <i class="fas fa-sign-out-alt"></i>
+                </button>
             </div>
         </header>
 
         <!-- ПАНЕЛЬ ВКЛАДОК -->
         <div class="admin-container">
             <nav class="admin-tabs-nav">
-                <button type="button" class="admin-tab-btn active" data-tab="tab-clients">
-                    <i class="fas fa-users-cog"></i> Управление клиентами и договорами
-                </button>
-                <button type="button" class="admin-tab-btn" data-tab="tab-orders">
-                    <i class="fas fa-truck-fast"></i> Заявки на отгрузку
-                    <span id="ordersBadge" class="tab-badge" style="display:none;">0</span>
-                </button>
-                <button type="button" class="admin-tab-btn" data-tab="tab-renewals">
-                    <i class="fas fa-clock-rotate-left"></i> Заявки на продление
-                    <span id="renewalsBadge" class="tab-badge" style="display:none;">0</span>
-                </button>
-                <button type="button" class="admin-tab-btn" data-tab="tab-content">
-                    <i class="fas fa-newspaper"></i> Управление контентом
+                <button type="button" class="admin-tab-btn active" data-tab="tab-content">
+                    <i class="fas fa-newspaper"></i> Контент
                 </button>
                 <button type="button" class="admin-tab-btn" data-tab="tab-vacancies">
-                    <i class="fas fa-briefcase"></i> Управление вакансиями
+                    <i class="fas fa-briefcase"></i> Вакансии
                 </button>
             </nav>
 
             <!-- ========================================== -->
-            <!-- ВКЛАДКА 1: КЛИЕНТЫ И ДОГОВОРЫ             -->
+            <!-- ВКЛАДКА 1: УПРАВЛЕНИЕ КОНТЕНТОМ           -->
             <!-- ========================================== -->
-            <div id="tab-clients" class="admin-tab-pane active">
-                <h1 style="margin-bottom: 24px; color: #0a2b3a;">Управление клиентами и договорами</h1>
+            <div id="tab-content" class="admin-tab-pane active">
+                <h1>Управление контентом и блогом</h1>
 
-                <!-- СЕКЦИЯ: СОЗДАНИЕ КЛИЕНТА -->
-                <div class="edit-section">
-                    <h3><i class="fas fa-user-plus"></i> Создание учетной записи клиента</h3>
-                    <p class="section-desc">Укажите контакты клиента, даты договора, отметьте один или несколько видов
-                        продукции и назначьте менеджера.</p>
-
-                    <form id="createUserForm">
-                        <div class="form-grid">
-                            <div>
-                                <label for="newCompany">Наименование организации / Клиент *</label>
-                                <input type="text" id="newCompany" placeholder="ООО «ГазРесурс» или ИП Иванов" required>
-                            </div>
-
-                            <div>
-                                <label for="newInn">ИНН организации *</label>
-                                <input type="text" id="newInn" placeholder="10 или 12 цифр" maxlength="12"
-                                    pattern="\d{10,12}" required>
-                            </div>
-
-                            <div>
-                                <label for="newPhone">Номер телефона клиента *</label>
-                                <input type="tel" id="newPhone" placeholder="+7 (999) 000-00-00" required>
-                            </div>
-
-                            <div>
-                                <label for="newEmail">Почтовый адрес клиента (Email) *</label>
-                                <input type="email" id="newEmail" placeholder="client@company.ru" required>
-                            </div>
-
-                            <div>
-                                <label for="newUsername">Логин для входа *</label>
-                                <input type="text" id="newUsername" placeholder="gazresurs_client" required>
-                            </div>
-
-                            <div>
-                                <label for="newPassword">Пароль *</label>
-                                <div class="input-with-action">
-                                    <input type="text" id="newPassword" placeholder="Введите или сгенерируйте" required>
-                                    <button type="button" id="btnGenPass" class="btn-inline-action"
-                                        title="Сгенерировать пароль">
-                                        <i class="fas fa-key"></i> Создать
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label for="newContract">Номер договора *</label>
-                                <input type="text" id="newContract" placeholder="№ 107/2026-СУГ" required>
-                            </div>
-
-                            <!-- МНОЖЕСТВЕННЫЙ ВЫБОР ПРОДУКЦИИ ПО ДОГОВОРУ -->
-                            <div style="grid-column: 1 / -1;">
-                                <label>Виды продукции по договору (выберите один или несколько) *</label>
-                                <div class="product-checkbox-grid" id="newProductGroup">
-                                    <label class="product-check-item">
-                                        <input type="checkbox" name="newProductType" value="СУГ (пропан-бутан)">
-                                        <span>СУГ (пропан-бутан)</span>
-                                    </label>
-                                    <label class="product-check-item">
-                                        <input type="checkbox" name="newProductType" value="СПБТ ГОСТ Р 52087-2018">
-                                        <span>СПБТ ГОСТ Р 52087-2018</span>
-                                    </label>
-                                    <label class="product-check-item">
-                                        <input type="checkbox" name="newProductType"
-                                            value="ПБА (пропан-бутан автомобильный)">
-                                        <span>ПБА (пропан-бутан автомобильный)</span>
-                                    </label>
-                                    <label class="product-check-item">
-                                        <input type="checkbox" name="newProductType" value="Дизельное топливо Евро-5">
-                                        <span>Дизельное топливо Евро-5</span>
-                                    </label>
-                                    <label class="product-check-item">
-                                        <input type="checkbox" name="newProductType" value="Бензин АИ-92">
-                                        <span>Бензин АИ-92</span>
-                                    </label>
-                                    <label class="product-check-item">
-                                        <input type="checkbox" name="newProductType" value="Бензин АИ-95">
-                                        <span>Бензин АИ-95</span>
-                                    </label>
-                                    <label class="product-check-item">
-                                        <input type="checkbox" name="newProductType" value="Мазут топочный М-100">
-                                        <span>Мазут топочный М-100</span>
-                                    </label>
-                                    <label class="product-check-item">
-                                        <input type="checkbox" name="newProductType" value="Битум дорожный БНД 60/90">
-                                        <span>Битум дорожный БНД 60/90</span>
-                                    </label>
-                                    <label class="product-check-item">
-                                        <input type="checkbox" name="newProductType" value="Газовый конденсат">
-                                        <span>Газовый конденсат</span>
-                                    </label>
-                                </div>
-                            </div>
-
-                            <div>
-                                <label for="newContractStartDate">Дата начала договора *</label>
-                                <input type="date" id="newContractStartDate" required>
-                            </div>
-
-                            <div>
-                                <label for="newContractEndDate">Дата окончания договора *</label>
-                                <input type="date" id="newContractEndDate" required>
-                            </div>
-
-                            <div>
-                                <label for="newManager">Персональный менеджер *</label>
-                                <input type="text" id="newManager" placeholder="Алексеев Максим" required>
-                            </div>
-
-                            <div>
-                                <label for="newManagerPhone">Телефон менеджера *</label>
-                                <input type="text" id="newManagerPhone" placeholder="+7 (939) 701-44-09" required>
-                            </div>
-
-                            <div>
-                                <label for="newManagerEmail">Email менеджера</label>
-                                <input type="email" id="newManagerEmail" placeholder="manager@lkmotor.ru">
-                            </div>
-
-                            <div style="grid-column: 1 / -1;">
-                                <label for="newDeliveryAddress">Базис / Адрес доставки продукции *</label>
-                                <input type="text" id="newDeliveryAddress"
-                                    placeholder="Оренбургская обл., г. Оренбург, ул. Промышленная, АГЗС № 3" required>
-                            </div>
-                        </div>
-
-                        <button type="submit" class="save-btn" style="margin-top: 18px;">
-                            <i class="fas fa-check-circle"></i> Создать клиента и выдать доступы
-                        </button>
-                    </form>
-
-                    <!-- ВЫДАЧА РЕКВИЗИТОВ -->
-                    <div id="issuedCredentialsBlock" class="credentials-card" style="display: none;">
-                        <h4><i class="fas fa-id-card"></i> Данные учетной записи для отправки клиенту:</h4>
-                        <pre id="credentialsText"></pre>
-                        <button type="button" id="btnCopyCredentials" class="btn-copy">
-                            <i class="fas fa-copy"></i> Скопировать готовый текст для отправки
-                        </button>
-                    </div>
-                </div>
-
-                <!-- СЕКЦИЯ: СПИСОК КЛИЕНТОВ -->
-                <div class="edit-section">
-                    <h3><i class="fas fa-users"></i> Список клиентов и статус договоров</h3>
-                    <div class="table-responsive">
-                        <table class="admin-table">
-                            <thead>
-                                <tr>
-                                    <th>Организация / Логин</th>
-                                    <th>ИНН</th>
-                                    <th>Контакты клиента</th>
-                                    <th>Договор / Продукция</th>
-                                    <th>Срок договора</th>
-                                    <th>Статус доступа</th>
-                                    <th>Менеджер</th>
-                                    <th>Действия</th>
-                                </tr>
-                            </thead>
-                            <tbody id="usersTableBody"></tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-
-            <!-- ========================================== -->
-            <!-- ВКЛАДКА: ЗАЯВКИ НА ОТГРУЗКУ                -->
-            <!-- ========================================== -->
-            <div id="tab-orders" class="admin-tab-pane">
-                <div
-                    style="display:flex; justify-content:space-between; align-items:center; margin-bottom:24px; flex-wrap:wrap; gap:12px;">
-                    <h1 style="margin:0; color: #0a2b3a;">Заявки на отгрузку продукции</h1>
-                    <button type="button" id="btnCreateOrder"
-                        style="padding:10px 20px; background:#053c3c; color:#fff; border:none; border-radius:8px; font-size:14px; font-weight:700; cursor:pointer; display:inline-flex; align-items:center; gap:8px;">
-                        <i class="fas fa-plus"></i> Создать заявку
-                    </button>
-                </div>
-
-                <div class="edit-section">
-                    <h3><i class="fas fa-list-check"></i> Все заявки клиентов</h3>
-                    <p class="section-desc">
-                        Заявки поступают из личного кабинета клиента. Обработайте их: подтвердите, переведите в работу,
-                        отметьте как выполненную. Экспорт CSV — для 1С или Excel.
-                    </p>
-
-                    <!-- ФИЛЬТРЫ -->
-                    <div
-                        style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:16px; padding:12px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0;">
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                            <label style="font-size:11px; font-weight:600; color:#475569;">Статус</label>
-                            <select id="ordersFilterStatus"
-                                style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; background:#fff; min-width:140px;">
-                                <option value="">Все статусы</option>
-                                <option value="new">🆕 Новые</option>
-                                <option value="confirmed">✔️ Подтверждённые</option>
-                                <option value="in_progress">⏳ В работе</option>
-                                <option value="done">✅ Выполненные</option>
-                            </select>
-                        </div>
-
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                            <label style="font-size:11px; font-weight:600; color:#475569;">С даты</label>
-                            <input type="date" id="ordersFilterFrom"
-                                style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; background:#fff;">
-                        </div>
-
-                        <div style="display:flex; flex-direction:column; gap:4px;">
-                            <label style="font-size:11px; font-weight:600; color:#475569;">По дату</label>
-                            <input type="date" id="ordersFilterTo"
-                                style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; background:#fff;">
-                        </div>
-
-                        <div style="display:flex; flex-direction:column; gap:4px; flex:1; min-width:200px;">
-                            <label style="font-size:11px; font-weight:600; color:#475569;">Поиск</label>
-                            <input type="text" id="ordersFilterSearch" placeholder="Компания, договор, объём..."
-                                style="padding:8px 12px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; background:#fff;">
-                        </div>
-
-                        <button type="button" id="ordersBtnApplyFilter"
-                            style="padding:8px 16px; background:#053c3c; color:#fff; border:none; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer;">
-                            <i class="fas fa-filter"></i> Применить
-                        </button>
-
-                        <button type="button" id="ordersBtnResetFilter"
-                            style="padding:8px 16px; background:#f1f5f9; color:#475569; border:1px solid #cbd5e1; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer;">
-                            <i class="fas fa-times"></i> Сброс
-                        </button>
-
-                        <button type="button" id="ordersBtnPrint"
-                            style="padding:8px 16px; background:#475569; color:#fff; border:none; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer; margin-left:auto;">
-                            <i class="fas fa-print"></i> Печать журнала
-                        </button>
-
-                        <button type="button" id="ordersBtnExport"
-                            style="padding:8px 16px; background:#00966a; color:#fff; border:none; border-radius:6px; font-size:13px; font-weight:600; cursor:pointer;">
-                            <i class="fas fa-download"></i> Экспорт CSV
-                        </button>
-                    </div>
-
-                    <div class="table-responsive">
-                        <table class="admin-table">
-                            <thead>
-                                <tr>
-                                    <th>№ / Дата</th>
-                                    <th>Клиент / Договор</th>
-                                    <th>Продукция</th>
-                                    <th>Объём</th>
-                                    <th>Комментарий</th>
-                                    <th>Менеджер</th>
-                                    <th>Статус</th>
-                                    <th>Действия</th>
-                                </tr>
-                            </thead>
-                            <tbody id="ordersTableBody">
-                                <tr>
-                                    <td colspan="8" style="text-align: center; color: #94a3b8; padding: 24px;">
-                                        Загрузка...
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ========================================== -->
-            <!-- ВКЛАДКА: ЗАЯВКИ НА ПРОДЛЕНИЕ               -->
-            <!-- ========================================== -->
-            <div id="tab-renewals" class="admin-tab-pane">
-                <h1 style="margin-bottom: 24px; color: #0a2b3a;">Заявки на продление договоров</h1>
-
-                <div class="edit-section">
-                    <h3><i class="fas fa-list-check"></i> Все заявки клиентов</h3>
-                    <p class="section-desc">
-                        Клиенты с истёкшим договором отправляют заявки на продление. Обработайте их: возьмите в работу,
-                        свяжитесь с клиентом, отметьте как обработанную.
-                    </p>
-
-                    <div class="table-responsive">
-                        <table class="admin-table">
-                            <thead>
-                                <tr>
-                                    <th>№ / Дата</th>
-                                    <th>Клиент / Договор</th>
-                                    <th>Контакты</th>
-                                    <th>Менеджер</th>
-                                    <th>Комментарий</th>
-                                    <th>Статус</th>
-                                    <th>Действия</th>
-                                </tr>
-                            </thead>
-                            <tbody id="renewalsTableBody">
-                                <tr>
-                                    <td colspan="7" style="text-align: center; color: #94a3b8; padding: 24px;">
-                                        Загрузка...</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ========================================== -->
-            <!-- ВКЛАДКА 2: УПРАВЛЕНИЕ КОНТЕНТОМ           -->
-            <!-- ========================================== -->
-            <div id="tab-content" class="admin-tab-pane">
-                <h1 style="margin-bottom: 24px; color: #0a2b3a;">Управление контентом и блогом</h1>
-
-                <!-- СЕКЦИЯ: ПУБЛИКАЦИЯ СТАТЕЙ И НОВОСТЕЙ -->
                 <div class="edit-section">
                     <h3><i class="fas fa-newspaper"></i> Опубликовать новость / статью для SEO</h3>
                     <p class="section-desc">После сохранения страница статьи сгенерируется в папку <code>/news/</code>,
@@ -385,7 +59,7 @@
 
                     <form id="newsPublishForm">
                         <div class="form-grid">
-                            <div style="grid-column: 1 / -1;">
+                            <div class="form-grid-full">
                                 <label for="newsTitle">Заголовок статьи (H1 и Title для поиска) *</label>
                                 <input type="text" id="newsTitle"
                                     placeholder="Пример: Новый закон о перевозке опасных грузов ДОПОГ 2026" required>
@@ -393,8 +67,7 @@
 
                             <div>
                                 <label for="newsCategory">Категория публикации *</label>
-                                <select id="newsCategory"
-                                    style="width:100%; height:44px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                                <select id="newsCategory" class="form-select-styled">
                                     <option value="Законодательство">Законодательство</option>
                                     <option value="Контроль и надзор">Контроль и надзор</option>
                                     <option value="Рынок СУГ">Рынок СУГ</option>
@@ -404,43 +77,37 @@
 
                             <div>
                                 <label for="newsImageFile">Изображение обложки (с компьютера или дефолтное)</label>
-                                <input type="file" id="newsImageFile" accept="image/jpeg,image/png,image/webp"
-                                    style="width:100%; padding:8px 0;">
+                                <input type="file" id="newsImageFile" accept="image/jpeg,image/png,image/webp">
                             </div>
-                            <!-- ДОБАВЛЯЕМ ПОЛЕ ДЛЯ ALT -->
-                            <div style="grid-column: 1 / -1;">
+
+                            <div class="form-grid-full">
                                 <label for="newsImageAlt">Alt-текст для картинки (для SEO в Яндексе) *</label>
                                 <input type="text" id="newsImageAlt"
                                     placeholder="Например: Лаборант проверяет параметры сжиженного газа на стенде"
-                                    style="width:100%; height:44px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px;"
                                     required>
                             </div>
 
-                            <div style="grid-column: 1 / -1;">
+                            <div class="form-grid-full">
                                 <label for="newsExcerpt">Краткий анонс статьи (Description для Яндекса) *</label>
                                 <input type="text" id="newsExcerpt"
                                     placeholder="Краткое описание статьи в 1-2 предложениях для сниппета Яндекса..."
                                     required>
                             </div>
 
-                            <div style="grid-column: 1 / -1;">
+                            <div class="form-grid-full">
                                 <label>Текст статьи *</label>
-                                <!-- Визуальный редактор вместо textarea -->
-                                <div id="editor-container"
-                                    style="height: 250px; background: #fff; border-radius: 0 0 8px 8px;"></div>
+                                <div id="editor-container" class="quill-editor-wrapper"></div>
                                 <input type="hidden" id="newsContent" required>
                             </div>
                         </div>
 
-                        <button type="submit" class="save-btn" id="btnPublishNews"
-                            style="margin-top: 18px; width: auto; padding: 0 28px;">
+                        <button type="submit" class="btn-action-primary" id="btnPublishNews">
                             <i class="fas fa-upload"></i> Опубликовать статью
                         </button>
                     </form>
                 </div>
 
-                <!-- СЕКЦИЯ: ИСТОРИЯ ВСЕХ НОВОСТЕЙ -->
-                <div class="edit-section" style="margin-top: 30px;">
+                <div class="edit-section edit-section-history">
                     <h3><i class="fas fa-list-alt"></i> История опубликованных новостей</h3>
                     <div class="table-responsive">
                         <table class="admin-table">
@@ -460,16 +127,16 @@
             </div>
 
             <!-- ========================================== -->
-            <!-- ВКЛАДКА 3: УПРАВЛЕНИЕ ВАКАНСИЯМИ           -->
+            <!-- ВКЛАДКА 2: УПРАВЛЕНИЕ ВАКАНСИЯМИ           -->
             <!-- ========================================== -->
             <div id="tab-vacancies" class="admin-tab-pane">
-                <h1 style="margin-bottom: 24px; color: #0a2b3a;">Управление вакансиями</h1>
+                <h1>Управление вакансиями</h1>
 
                 <div class="edit-section">
                     <h3><i class="fas fa-plus-circle"></i> Добавить новую вакансию</h3>
                     <form id="addVacancyForm">
                         <div class="form-grid">
-                            <div style="grid-column: 1 / -1;">
+                            <div class="form-grid-full">
                                 <label for="vacTitle">Название вакансии *</label>
                                 <input type="text" id="vacTitle"
                                     placeholder="Например: Водитель бензовоза / газовоза (ДОПОГ)" required>
@@ -478,20 +145,19 @@
                                 <label for="vacDetails">Город и условия / Зарплата *</label>
                                 <input type="text" id="vacDetails" placeholder="Самара | по договоренности" required>
                             </div>
-                            <div style="grid-column: 1 / -1;">
+                            <div class="form-grid-full">
                                 <label>Описание обязанностей *</label>
-                                <div id="vacancy-editor-container"
-                                    style="height: 250px; background: #fff; border-radius: 0 0 8px 8px;"></div>
+                                <div id="vacancy-editor-container" class="quill-editor-wrapper"></div>
                                 <input type="hidden" id="vacDesc" required>
                             </div>
                         </div>
-                        <button type="submit" class="save-btn" style="margin-top: 18px; width: auto; padding: 0 28px;">
+                        <button type="submit" class="btn-action-primary">
                             <i class="fas fa-upload"></i> Опубликовать вакансию
                         </button>
                     </form>
                 </div>
 
-                <div class="edit-section" style="margin-top: 30px;">
+                <div class="edit-section edit-section-history">
                     <h3><i class="fas fa-list"></i> Активные вакансии на сайте</h3>
                     <div class="table-responsive">
                         <table class="admin-table">
@@ -510,11 +176,9 @@
             </div>
         </div>
 
-
-
         <!-- МОДАЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ НОВОСТИ -->
         <div id="editNewsModal" class="admin-modal-backdrop" style="display: none;">
-            <div class="admin-modal-box" style="max-width: 750px;">
+            <div class="admin-modal-box">
                 <div class="admin-modal-header">
                     <h3><i class="fas fa-edit"></i> Редактирование новости</h3>
                     <button type="button" class="btn-close-modal" id="btnCancelEditNewsModal"
@@ -523,14 +187,13 @@
                 <form id="editNewsForm">
                     <input type="hidden" id="editNewsId">
                     <div class="form-grid">
-                        <div style="grid-column: 1 / -1;">
+                        <div class="form-grid-full">
                             <label for="editNewsTitle">Заголовок статьи *</label>
                             <input type="text" id="editNewsTitle" required>
                         </div>
                         <div>
                             <label for="editNewsCategory">Категория *</label>
-                            <select id="editNewsCategory"
-                                style="width:100%; height:44px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                            <select id="editNewsCategory" class="form-select-styled">
                                 <option value="Законодательство">Законодательство</option>
                                 <option value="Контроль и надзор">Контроль и надзор</option>
                                 <option value="Рынок СУГ">Рынок СУГ</option>
@@ -539,29 +202,25 @@
                         </div>
                         <div>
                             <label for="editNewsImageFile">Заменить обложку (опционально)</label>
-                            <input type="file" id="editNewsImageFile" accept="image/jpeg,image/png,image/webp"
-                                style="width:100%; padding:8px 0;">
+                            <input type="file" id="editNewsImageFile" accept="image/jpeg,image/png,image/webp">
                         </div>
-                        <!-- ДОБАВЛЯЕМ ПОЛЕ ДЛЯ ALT В МОДАЛКУ -->
-                        <div style="grid-column: 1 / -1;">
+                        <div class="form-grid-full">
                             <label for="editNewsImageAlt">Alt-текст для картинки *</label>
-                            <input type="text" id="editNewsImageAlt" required
-                                style="width:100%; height:44px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px;">
+                            <input type="text" id="editNewsImageAlt" required>
                         </div>
-                        <div style="grid-column: 1 / -1;">
+                        <div class="form-grid-full">
                             <label for="editNewsExcerpt">Краткий анонс (Description) *</label>
                             <input type="text" id="editNewsExcerpt" required>
                         </div>
-                        <div style="grid-column: 1 / -1;">
+                        <div class="form-grid-full">
                             <label>Текст статьи *</label>
-                            <div id="edit-editor-container"
-                                style="height: 250px; background: #fff; border-radius: 0 0 8px 8px;"></div>
+                            <div id="edit-editor-container" class="quill-editor-wrapper"></div>
                             <input type="hidden" id="editNewsContent" required>
                         </div>
                     </div>
                     <div class="modal-actions">
                         <button type="button" class="btn-cancel-modal" id="btnCancelEditNews">Отмена</button>
-                        <button type="submit" class="save-btn" style="width: auto; padding: 0 28px;">
+                        <button type="submit" class="btn-action-primary" style="margin-top:0;">
                             <i class="fas fa-save"></i> Сохранить изменения
                         </button>
                     </div>
@@ -569,130 +228,9 @@
             </div>
         </div>
 
-        <!-- МОДАЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ КЛИЕНТА -->
-        <div id="editClientModal" class="admin-modal-backdrop" style="display: none;">
-            <div class="admin-modal-box">
-                <div class="admin-modal-header">
-                    <h3><i class="fas fa-user-edit"></i> Редактирование карточки клиента</h3>
-                    <button type="button" class="btn-close-modal" id="btnCancelEditModal"
-                        title="Закрыть">&times;</button>
-                </div>
-                <form id="editUserForm">
-                    <input type="hidden" id="editOriginalUsername">
-                    <div class="form-grid">
-                        <div>
-                            <label for="editCompany">Наименование / Организация *</label>
-                            <input type="text" id="editCompany" required>
-                        </div>
-
-                        <div>
-                            <label for="editInn">ИНН организации *</label>
-                            <input type="text" id="editInn" placeholder="10 или 12 цифр" maxlength="12"
-                                pattern="\d{10,12}" required>
-                        </div>
-                        <div>
-                            <label for="editPhone">Телефон клиента *</label>
-                            <input type="tel" id="editPhone" required>
-                        </div>
-                        <div>
-                            <label for="editEmail">Email клиента *</label>
-                            <input type="email" id="editEmail" required>
-                        </div>
-                        <div>
-                            <label for="editUsername">Логин для входа *</label>
-                            <input type="text" id="editUsername" required>
-                        </div>
-                        <div>
-                            <label for="editPassword">Пароль (оставьте пустым, если не меняется)</label>
-                            <input type="text" id="editPassword">
-                        </div>
-                        <div>
-                            <label for="editContract">Номер договора *</label>
-                            <input type="text" id="editContract" required>
-                        </div>
-
-                        <!-- ВЫБОР НЕСКОЛЬКИХ ВИДОВ ПРОДУКЦИИ В РЕДАКТИРОВАНИИ -->
-                        <div style="grid-column: 1 / -1;">
-                            <label>Виды продукции по договору *</label>
-                            <div class="product-checkbox-grid" id="editProductGroup">
-                                <label class="product-check-item">
-                                    <input type="checkbox" name="editProductType" value="СУГ (пропан-бутан)">
-                                    <span>СУГ (пропан-бутан)</span>
-                                </label>
-                                <label class="product-check-item">
-                                    <input type="checkbox" name="editProductType" value="СПБТ ГОСТ Р 52087-2018">
-                                    <span>СПБТ ГОСТ Р 52087-2018</span>
-                                </label>
-                                <label class="product-check-item">
-                                    <input type="checkbox" name="editProductType"
-                                        value="ПБА (пропан-бутан автомобильный)">
-                                    <span>ПБА (пропан-бутан автомобильный)</span>
-                                </label>
-                                <label class="product-check-item">
-                                    <input type="checkbox" name="editProductType" value="Дизельное топливо Евро-5">
-                                    <span>Дизельное топливо Евро-5</span>
-                                </label>
-                                <label class="product-check-item">
-                                    <input type="checkbox" name="editProductType" value="Бензин АИ-92">
-                                    <span>Бензин АИ-92</span>
-                                </label>
-                                <label class="product-check-item">
-                                    <input type="checkbox" name="editProductType" value="Бензин АИ-95">
-                                    <span>Бензин АИ-95</span>
-                                </label>
-                                <label class="product-check-item">
-                                    <input type="checkbox" name="editProductType" value="Мазут топочный М-100">
-                                    <span>Мазут топочный М-100</span>
-                                </label>
-                                <label class="product-check-item">
-                                    <input type="checkbox" name="editProductType" value="Битум дорожный БНД 60/90">
-                                    <span>Битум дорожный БНД 60/90</span>
-                                </label>
-                                <label class="product-check-item">
-                                    <input type="checkbox" name="editProductType" value="Газовый конденсат">
-                                    <span>Газовый конденсат</span>
-                                </label>
-                            </div>
-                        </div>
-
-                        <div>
-                            <label for="editContractStartDate">Дата начала договора *</label>
-                            <input type="date" id="editContractStartDate" required>
-                        </div>
-                        <div>
-                            <label for="editContractEndDate">Дата окончания договора *</label>
-                            <input type="date" id="editContractEndDate" required>
-                        </div>
-                        <div>
-                            <label for="editManager">Персональный менеджер *</label>
-                            <input type="text" id="editManager" required>
-                        </div>
-                        <div>
-                            <label for="editManagerPhone">Телефон менеджера *</label>
-                            <input type="text" id="editManagerPhone" required>
-                        </div>
-
-                        <div>
-                            <label for="editManagerEmail">Email менеджера</label>
-                            <input type="email" id="editManagerEmail" placeholder="manager@lkmotor.ru">
-                        </div>
-                        <div style="grid-column: 1 / -1;">
-                            <label for="editDeliveryAddress">Базис / Адрес доставки *</label>
-                            <input type="text" id="editDeliveryAddress" required>
-                        </div>
-                    </div>
-                    <div class="modal-actions">
-                        <button type="button" class="btn-cancel-modal" id="btnCancelEdit">Отмена</button>
-                        <button type="submit" class="save-btn" style="width: auto; padding: 0 28px;">
-                            <i class="fas fa-save"></i> Сохранить изменения
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
         <!-- МОДАЛЬНОЕ ОКНО: РЕДАКТИРОВАНИЕ ВАКАНСИИ -->
         <div id="editVacancyModal" class="admin-modal-backdrop" style="display: none;">
-            <div class="admin-modal-box" style="max-width: 750px;">
+            <div class="admin-modal-box">
                 <div class="admin-modal-header">
                     <h3><i class="fas fa-edit"></i> Редактирование вакансии</h3>
                     <button type="button" class="btn-close-modal" id="btnCancelEditVacancyModal"
@@ -702,27 +240,26 @@
                     <input type="hidden" id="editVacancyId">
 
                     <div class="form-grid">
-                        <div style="grid-column: 1 / -1;">
+                        <div class="form-grid-full">
                             <label for="editVacTitle">Название вакансии *</label>
                             <input type="text" id="editVacTitle" required>
                         </div>
 
-                        <div style="grid-column: 1 / -1;">
+                        <div class="form-grid-full">
                             <label for="editVacDetails">Город и условия / Зарплата *</label>
                             <input type="text" id="editVacDetails" required>
                         </div>
 
-                        <div style="grid-column: 1 / -1;">
+                        <div class="form-grid-full">
                             <label>Описание обязанностей *</label>
-                            <div id="edit-vacancy-editor-container"
-                                style="height: 250px; background: #fff; border-radius: 0 0 8px 8px;"></div>
+                            <div id="edit-vacancy-editor-container" class="quill-editor-wrapper"></div>
                             <input type="hidden" id="editVacDesc" required>
                         </div>
                     </div>
 
                     <div class="modal-actions">
                         <button type="button" class="btn-cancel-modal" id="btnCancelEditVacancy">Отмена</button>
-                        <button type="submit" class="save-btn" style="width: auto; padding: 0 28px;">
+                        <button type="submit" class="btn-action-primary" style="margin-top:0;">
                             <i class="fas fa-save"></i> Сохранить изменения
                         </button>
                     </div>
@@ -730,78 +267,43 @@
             </div>
         </div>
 
-        <!-- МОДАЛЬНОЕ ОКНО: СОЗДАНИЕ ЗАЯВКИ МЕНЕДЖЕРОМ -->
-        <div id="createOrderModal" class="admin-modal-backdrop" style="display: none;">
-            <div class="admin-modal-box" style="max-width: 640px;">
-                <div class="admin-modal-header">
-                    <h3><i class="fas fa-plus-circle"></i> Создать заявку на отгрузку</h3>
-                    <button type="button" class="btn-close-modal" id="btnCancelCreateOrderModal"
-                        title="Закрыть">&times;</button>
-                </div>
-                <form id="createOrderForm">
-                    <div class="form-grid">
-                        <div style="grid-column: 1 / -1;">
-                            <label for="orderClientSelect">Клиент *</label>
-                            <select id="orderClientSelect" required
-                                style="width:100%; height:44px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#f8fafc;">
-                                <option value="">— Выберите клиента —</option>
-                            </select>
-                        </div>
-
-                        <div style="grid-column: 1 / -1;">
-                            <label for="orderProductSelect">Продукция *</label>
-                            <select id="orderProductSelect" required disabled
-                                style="width:100%; height:44px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#f8fafc;">
-                                <option value="">— Сначала выберите клиента —</option>
-                            </select>
-                            <div style="font-size:11px; color:#64748b; margin-top:4px;">
-                                Продукция загружается из договора выбранного клиента
-                            </div>
-                        </div>
-
-                        <div>
-                            <label for="orderVolumeCreate">Объём *</label>
-                            <input type="number" id="orderVolumeCreate" required min="0.001" step="0.001"
-                                placeholder="25"
-                                style="width:100%; height:44px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#f8fafc;">
-                        </div>
-
-                        <div>
-                            <label for="orderUnitCreate">Ед. изм. *</label>
-                            <select id="orderUnitCreate" required
-                                style="width:100%; height:44px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#f8fafc;">
-                                <option value="тонн" selected>тонн</option>
-                                <option value="м³">м³</option>
-                            </select>
-                        </div>
-
-                        <div style="grid-column: 1 / -1;">
-                            <label for="orderCommentCreate">Комментарий (опционально)</label>
-                            <input type="text" id="orderCommentCreate" placeholder="Например: отгрузить до 08:00 утра"
-                                style="width:100%; height:44px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#f8fafc;">
-                        </div>
-
-                        <div id="orderClientInfo"
-                            style="grid-column: 1 / -1; display:none; padding:12px; background:#f1f5f9; border-radius:8px; font-size:12px; color:#475569; line-height:1.5;">
-                        </div>
-                    </div>
-
-                    <div class="modal-actions">
-                        <button type="button" class="btn-cancel-modal" id="btnCancelCreateOrder">Отмена</button>
-                        <button type="submit" class="save-btn" style="width: auto; padding: 0 28px;">
-                            <i class="fas fa-save"></i> Создать заявку
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
-
         <div id="toast" class="toast"></div>
-
     </div>
+
     <!-- Скрипт Quill.js -->
-    <script src="https://cdn.jsdelivr.net/npm/quill@1.3.7/dist/quill.min.js"></script>
+    <script src="/vendor/quill/quill.min.js"></script>
     <script type="module" src="/admin/admin.js"></script>
+
+    <!-- МОДАЛЬНОЕ ОКНО: СМЕНА ПАРОЛЯ -->
+    <div id="changePasswordModal" class="admin-modal-backdrop" style="display: none;">
+        <div class="admin-modal-box" style="max-width: 440px;">
+            <div class="admin-modal-header">
+                <h3><i class="fas fa-key"></i> Смена пароля администратора</h3>
+                <button type="button" class="btn-close-modal" id="btnCancelPasswordModal"
+                    title="Закрыть">&times;</button>
+            </div>
+            <form id="changePasswordForm">
+                <div class="form-grid" style="grid-template-columns: 1fr;">
+                    <div>
+                        <label for="currentPassword">Текущий пароль *</label>
+                        <input type="password" id="currentPassword" required
+                            style="width:100%; height:44px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#f8fafc;">
+                    </div>
+                    <div>
+                        <label for="newPasswordAdmin">Новый пароль (мин. 6 символов) *</label>
+                        <input type="password" id="newPasswordAdmin" required minlength="6"
+                            style="width:100%; height:44px; padding:0 12px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#f8fafc;">
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-cancel-modal" id="btnCancelPasswordBtn">Отмена</button>
+                    <button type="submit" class="btn-action-primary" style="margin-top:0;">
+                        <i class="fas fa-save"></i> Обновить пароль
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
 </body>
 

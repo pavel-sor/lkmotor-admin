@@ -9,23 +9,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1
+        uses: appleboy/ssh-action@v1.0.3
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           script: |
-            # Переходим в папку админки
-            cd /var/www/lkmotor.ru
-            
-            # Обновляем код
+            cd /var/www/admin.lkmotor.ru
             git pull origin main
-            
-            # Устанавливаем зависимости (без dev-пакетов, чтобы не раздувать)
             npm install --omit=dev
-            
-            # Перезагружаем админку через PM2 с обновлением переменных окружения
-            pm2 restart lk-admin --update-env
-            
-            # Сохраняем текущее состояние PM2
+            pm2 restart lk-admin --update-env || pm2 start /var/www/admin.lkmotor.ru/server.js --name "lk-admin" --cwd /var/www/admin.lkmotor.ru --update-env
             pm2 save

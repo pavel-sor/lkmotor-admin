@@ -442,7 +442,7 @@ app.delete('/api/admin/news/:id', writeLimiter, authMiddleware, (req, res) => {
 // ===== API ВАКАНСИЙ =====
 app.get('/api/vacancies', readLimiter, (req, res) => {
   try {
-    const vacancies = db.prepare('SELECT id, title, details, description AS desc FROM vacancies ORDER BY id DESC').all();
+    const vacancies = db.prepare('SELECT id, title, details, description FROM vacancies ORDER BY id DESC').all();
     res.json(vacancies);
   } catch (err) {
     console.error('Ошибка чтения вакансий:', err);
@@ -451,7 +451,7 @@ app.get('/api/vacancies', readLimiter, (req, res) => {
 });
 
 app.get('/api/admin/vacancies', readLimiter, authMiddleware, (req, res) => {
-  const vacancies = db.prepare('SELECT id, title, details, description AS desc FROM vacancies ORDER BY id DESC').all();
+  const vacancies = db.prepare('SELECT id, title, details, description FROM vacancies ORDER BY id DESC').all();
   res.json(vacancies);
 });
 

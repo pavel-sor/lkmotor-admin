@@ -8,7 +8,6 @@ pnpm-debug.log*
 lerna-debug.log*
 
 # ===== Сборка Vite =====
-dist/
 .vite/
 
 # ===== Переменные окружения =====
@@ -17,23 +16,26 @@ dist/
 !.env.example
 
 # ===== Данные приложения (SQLite) =====
+data/
 data/*.db
 data/*.db-shm
 data/*.db-wal
 data/news-data.json
 
-# ===== Логи безопасности =====
-data/logs/
+# ===== Логи =====
 logs/
 *.log
 
 # ===== Генерируемые статьи и картинки =====
-# Раскомментируй строки ниже, если НЕ хочешь версионировать
-# новости и загруженные картинки в git:
+# Раскомментируй, если НЕ хочешь версионировать новости и загруженные картинки:
 news/*.html
 public/img/news/*
 public/img/news-*
 
+# ===== Большие логотипы =====
+public/img/logo_with_flame.gif
+public/img/logo_with_flame.apng
+public/img/logo_with_flame.*
 
 # ===== Резервные копии =====
 *.bak
@@ -63,13 +65,9 @@ Thumbs.db
 *.sln
 *.sw?
 
-# Cookies и экспорты
+# ===== Cookies и экспорты =====
 cookies.txt
 *.csv
 
-# Случайные артефакты
+# ===== Случайные артефакты =====
 node
-
-
-public/img/logo_with_flame.gif
-public/img/logo_with_flame.apng

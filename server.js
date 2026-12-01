@@ -456,18 +456,26 @@ app.get('/api/admin/vacancies', readLimiter, authMiddleware, (req, res) => {
 });
 
 app.post('/api/admin/vacancies', writeLimiter, authMiddleware, (req, res) => {
-  const { title, details, desc } = req.body;
-  if (!title || !desc) return res.status(400).json({ error: 'Заполните поля' });
+  const cleanTitle = sanitizeText(req.body.title).trim();
+  const cleanDetails = sanitizeText(req.body.details).trim();
+  const rawDesc = req.body.description ?? req.body.desc;
+  const cleanDesc = sanitizeText(rawDesc).trim();
 
-  const result = db.prepare('INSERT INTO vacancies (title, details, description) VALUES (?, ?, ?)').run(title, details, desc);
+  if (!cleanTitle || !cleanDesc) return res.status(400).json({ error: 'Заполните поля' });
+
+  const result = db.prepare('INSERT INTO vacancies (title, details, description) VALUES (?, ?, ?)').run(cleanTitle, cleanDetails, cleanDesc);
   res.json({ success: true, id: result.lastInsertRowid });
 });
 
 app.put('/api/admin/vacancies/:id', writeLimiter, authMiddleware, (req, res) => {
-  const { title, details, desc } = req.body;
-  if (!title || !desc) return res.status(400).json({ error: 'Заполните поля' });
+  const cleanTitle = sanitizeText(req.body.title).trim();
+  const cleanDetails = sanitizeText(req.body.details).trim();
+  const rawDesc = req.body.description ?? req.body.desc;
+  const cleanDesc = sanitizeText(rawDesc).trim();
 
-  db.prepare('UPDATE vacancies SET title = ?, details = ?, description = ? WHERE id = ?').run(title, details, desc, req.params.id);
+  if (!cleanTitle || !cleanDesc) return res.status(400).json({ error: 'Заполните поля' });
+
+  db.prepare('UPDATE vacancies SET title = ?, details = ?, description = ? WHERE id = ?').run(cleanTitle, cleanDetails, cleanDesc, req.params.id);
   res.json({ success: true });
 });
 

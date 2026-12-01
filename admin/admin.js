@@ -1060,7 +1060,7 @@ Email клиента: ${user.email || '—'}
         }
 
         list.forEach(v => {
-            const plainDesc = stripHtml(v.desc);
+            const plainDesc = stripHtml(v.description ?? v.desc);
             const previewDesc = plainDesc.length > 80
                 ? plainDesc.substring(0, 80) + '...'
                 : plainDesc;
@@ -1130,7 +1130,7 @@ Email клиента: ${user.email || '—'}
         document.getElementById('editVacDetails').value = vacancy.details || '';
 
         if (quillEditVacancy) {
-            quillEditVacancy.root.innerHTML = vacancy.desc || '';
+            quillEditVacancy.root.innerHTML = vacancy.description ?? vacancy.desc ?? '';
         }
 
         editVacancyModal.style.display = 'flex';
@@ -1167,9 +1167,9 @@ Email клиента: ${user.email || '—'}
             const id = document.getElementById('editVacancyId').value;
             const title = document.getElementById('editVacTitle').value.trim();
             const details = document.getElementById('editVacDetails').value.trim();
-            const desc = document.getElementById('editVacDesc').value.trim();
+            const description = document.getElementById('editVacDesc').value.trim();
 
-            if (!desc || desc === '<p><br></p>') {
+            if (!description || description === '<p><br></p>') {
                 showToast('❌ Введите описание вакансии');
                 return;
             }
@@ -1179,7 +1179,7 @@ Email клиента: ${user.email || '—'}
                     method: 'PUT',
                     headers: csrfHeaders({ 'Content-Type': 'application/json' }),
                     credentials: 'include',
-                    body: JSON.stringify({ title, details, desc })
+                    body: JSON.stringify({ title, details, description })
                 });
 
                 const data = await res.json();
@@ -1204,9 +1204,9 @@ Email клиента: ${user.email || '—'}
 
             const title = document.getElementById('vacTitle').value.trim();
             const details = document.getElementById('vacDetails').value.trim();
-            const desc = document.getElementById('vacDesc').value.trim();
+            const description = document.getElementById('vacDesc').value.trim();
 
-            if (!desc || desc === '<p><br></p>') {
+            if (!description || description === '<p><br></p>') {
                 showToast('❌ Введите описание вакансии');
                 return;
             }
@@ -1216,7 +1216,7 @@ Email клиента: ${user.email || '—'}
                     method: 'POST',
                     headers: csrfHeaders({ 'Content-Type': 'application/json' }),
                     credentials: 'include',
-                    body: JSON.stringify({ title, details, desc })
+                    body: JSON.stringify({ title, details, description })
                 });
 
                 const data = await res.json();
